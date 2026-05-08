@@ -1,9 +1,14 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { Effect } from "effect";
-import { type NewTodo, type TodoRepository, InfraError, createTodo } from "./createTodo";
+import {
+  type NewTodo,
+  InfraError,
+  TodoRepository,
+  createTodo,
+} from "./createTodo";
 
-class SqliteTodoRepository implements TodoRepository {
+class SqliteTodoRepository {
   db: Database;
 
   constructor() {
@@ -21,7 +26,12 @@ class SqliteTodoRepository implements TodoRepository {
       try: () => {
         this.db.run(
           "INSERT INTO todos (id, title, description, dateCreated) VALUES (?, ?, ?, ?)",
-          [crypto.randomUUID(), newTodo.title, newTodo.description, new Date().toISOString()],
+          [
+            crypto.randomUUID(),
+            newTodo.title,
+            newTodo.description,
+            new Date().toISOString(),
+          ],
         );
       },
       catch: () => new InfraError(),
@@ -30,19 +40,29 @@ class SqliteTodoRepository implements TodoRepository {
 }
 
 test("as user, my todo is saved after I create it", async () => {
-  const repo = new SqliteTodoRepository();
+  const todoRepository = new SqliteTodoRepository();
   await Effect.runPromise(
-    createTodo({ title: "Buy groceries", description: "Milk, Bread, Eggs" }, { todoRepository: repo }),
+    Effect.provideService(
+      createTodo({ title: "Buy groceries", description: "Milk, Bread, Eggs" }),
+      TodoRepository,
+      todoRepository,
+    ),
   );
-  const rows = repo.db.query("SELECT * FROM todos").all();
+  const rows = todoRepository.db.query("SELECT * FROM todos").all();
   expect(rows).toHaveLength(1);
 });
 
 test("as user, I see an error when the system fails to save my todo", async () => {
-  const repo = new SqliteTodoRepository();
-  repo.db.close();
+  const todoRepository = new SqliteTodoRepository();
+  todoRepository.db.close();
   const error = await Effect.runPromise(
-    Effect.flip(createTodo({ title: "Buy groceries", description: "Milk" }, { todoRepository: repo })),
+    Effect.flip(
+      Effect.provideService(
+        createTodo({ title: "Buy groceries", description: "Milk" }),
+        TodoRepository,
+        todoRepository,
+      ),
+    ),
   );
   expect(error).toBeInstanceOf(InfraError);
 });

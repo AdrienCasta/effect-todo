@@ -1,4 +1,4 @@
-import { Data, Effect, ParseResult, Schema } from "effect";
+import { Context, Data, Effect, ParseResult, Schema } from "effect";
 
 export const NewTodoSchema = Schema.Struct({
   title: Schema.NonEmptyTrimmedString,
@@ -17,16 +17,22 @@ export class TodoParseError extends Data.TaggedError("TodoParseError")<{
 
 export class InfraError extends Data.TaggedError("InfraError")<{}> {}
 
-export interface TodoRepository {
-  create(newTodo: NewTodo): Effect.Effect<void, InfraError, never>;
-}
+export class TodoRepository extends Context.Tag("TodoRepository")<
+  TodoRepository,
+  {
+    readonly create: (
+      newTodo: NewTodo,
+    ) => Effect.Effect<void, InfraError, never>;
+  }
+>() {}
 
-export function createTodo(
-  rawInput: unknown,
-  { todoRepository }: { todoRepository: TodoRepository },
-) {
-  return Schema.decodeUnknown(NewTodoSchema)(rawInput).pipe(
-    Effect.mapError((cause) => new TodoParseError({ cause })),
-    Effect.flatMap((newTodo) => todoRepository.create(newTodo)),
-  );
+export function createTodo(rawInput: unknown) {
+  return Effect.gen(function* () {
+    const todoRepository = yield* TodoRepository;
+
+    return yield* Schema.decodeUnknown(NewTodoSchema)(rawInput).pipe(
+      Effect.mapError((cause) => new TodoParseError({ cause })),
+      Effect.flatMap((newTodo) => todoRepository.create(newTodo)),
+    );
+  });
 }
