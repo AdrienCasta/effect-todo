@@ -24,15 +24,12 @@ class SqliteTodoRepository {
   create(newTodo: NewTodo) {
     return Effect.try({
       try: () => {
+        const id = crypto.randomUUID();
         this.db.run(
           "INSERT INTO todos (id, title, description, dateCreated) VALUES (?, ?, ?, ?)",
-          [
-            crypto.randomUUID(),
-            newTodo.title,
-            newTodo.description,
-            new Date().toISOString(),
-          ],
+          [id, newTodo.title, newTodo.description, new Date().toISOString()],
         );
+        return { id };
       },
       catch: () => new InfraError(),
     });

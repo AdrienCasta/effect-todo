@@ -22,7 +22,7 @@ export class TodoRepository extends Context.Tag("TodoRepository")<
   {
     readonly create: (
       newTodo: NewTodo,
-    ) => Effect.Effect<void, InfraError, never>;
+    ) => Effect.Effect<{ id: string }, InfraError, never>;
   }
 >() {}
 

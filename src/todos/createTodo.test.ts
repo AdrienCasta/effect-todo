@@ -14,17 +14,15 @@ class InMemoryTodoRepository {
 
   create(newTodo: NewTodo) {
     return Effect.sync(() => {
-      this.todos.push({
-        ...newTodo,
-        id: crypto.randomUUID(),
-        dateCreated: new Date(),
-      });
+      const id = crypto.randomUUID();
+      this.todos.push({ ...newTodo, id, dateCreated: new Date() });
+      return { id };
     });
   }
 }
 
 class InMemoryFailedTodoRepository {
-  create(_newTodo: NewTodo) {
+  create(_newTodo: NewTodo): Effect.Effect<{ id: string }, InfraError> {
     return Effect.fail(new InfraError());
   }
 }
