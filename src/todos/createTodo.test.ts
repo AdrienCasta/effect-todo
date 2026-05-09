@@ -1,57 +1,57 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import {
   type NewTodo,
   type Todo,
   InfraError,
   TodoParseError,
-  TodoRepository,
+  CreateTodoRepository,
   createTodo,
 } from "./createTodo";
 
-class InMemoryTodoRepository {
+class InMemoryCreateTodoRepository {
   todos: Todo[] = [];
+  constructor(private generate: () => string = () => crypto.randomUUID()) {}
 
-  create(newTodo: NewTodo) {
+  create(newTodo: NewTodo): Effect.Effect<{ id: string }, InfraError, never> {
     return Effect.sync(() => {
-      const id = crypto.randomUUID();
+      const id = this.generate();
       this.todos.push({ ...newTodo, id, dateCreated: new Date() });
       return { id };
     });
   }
 }
 
-class InMemoryFailedTodoRepository {
-  create(_newTodo: NewTodo): Effect.Effect<{ id: string }, InfraError> {
+class InMemoryFailedCreateTodoRepository {
+  create(_newTodo: NewTodo): Effect.Effect<{ id: string }, InfraError, never> {
     return Effect.fail(new InfraError());
   }
 }
 
 test("as user, I want to create a new todo, to track all my todos", async () => {
-  const todoRepository = new InMemoryTodoRepository();
+  const repository = new InMemoryCreateTodoRepository();
   await Effect.runPromise(
-    Effect.provideService(
-      createTodo({
-        title: "Buy groceries",
-        description: "Milk, Bread, Eggs, and Butter",
-      }),
-      TodoRepository,
-      todoRepository,
-    ),
+    createTodo({
+      title: "Buy groceries",
+      description: "Milk, Bread, Eggs, and Butter",
+    }).pipe(Effect.provide(Layer.succeed(CreateTodoRepository, repository))),
   );
-  expect(todoRepository.todos).toHaveLength(1);
+  expect(repository.todos).toHaveLength(1);
 });
 
 test("as user, I see an error message when creating a new todo fails", async () => {
   const error = await Effect.runPromise(
     Effect.flip(
-      Effect.provideService(
-        createTodo({
-          title: "Buy groceries",
-          description: "Milk, Bread, Eggs, and Butter",
-        }),
-        TodoRepository,
-        new InMemoryFailedTodoRepository(),
+      createTodo({
+        title: "Buy groceries",
+        description: "Milk, Bread, Eggs, and Butter",
+      }).pipe(
+        Effect.provide(
+          Layer.succeed(
+            CreateTodoRepository,
+            new InMemoryFailedCreateTodoRepository(),
+          ),
+        ),
       ),
     ),
   );
@@ -59,18 +59,16 @@ test("as user, I see an error message when creating a new todo fails", async () 
 });
 
 describe("as user, I see an error when I submit invalid data to create a todo", () => {
-  let todoRepository: InMemoryTodoRepository;
+  let repository: InMemoryCreateTodoRepository;
   beforeEach(() => {
-    todoRepository = new InMemoryTodoRepository();
+    repository = new InMemoryCreateTodoRepository();
   });
 
   test("without a title", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
-        Effect.provideService(
-          createTodo({ title: "", description: "some description" }),
-          TodoRepository,
-          todoRepository,
+        createTodo({ title: "", description: "some description" }).pipe(
+          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
         ),
       ),
     );
@@ -80,10 +78,8 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
   test("with a blank title", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
-        Effect.provideService(
-          createTodo({ title: "   ", description: "some description" }),
-          TodoRepository,
-          todoRepository,
+        createTodo({ title: "   ", description: "some description" }).pipe(
+          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
         ),
       ),
     );
@@ -93,10 +89,8 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
   test("without a description", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
-        Effect.provideService(
-          createTodo({ title: "Buy groceries" }),
-          TodoRepository,
-          todoRepository,
+        createTodo({ title: "Buy groceries" }).pipe(
+          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
         ),
       ),
     );
@@ -106,10 +100,8 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
   test("with an invalid title type", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
-        Effect.provideService(
-          createTodo({ title: 123, description: "some description" }),
-          TodoRepository,
-          todoRepository,
+        createTodo({ title: 123, description: "some description" }).pipe(
+          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
         ),
       ),
     );
@@ -119,7 +111,9 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
   test("with no data at all", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
-        Effect.provideService(createTodo(null), TodoRepository, todoRepository),
+        createTodo(null).pipe(
+          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
+        ),
       ),
     );
     expect(error).toBeInstanceOf(TodoParseError);
