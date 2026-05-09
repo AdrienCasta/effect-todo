@@ -1,5 +1,5 @@
 import { Context, Data, Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound, TodoAlreadyCompleted } from "../shared";
+import { type Todo, DataCorruptionError, InfraError, NoTodoFound, TodoAlreadyCompleted } from "../shared";
 
 export class NoFieldsProvided extends Data.TaggedError("NoFieldsProvided")<{}> {}
 
@@ -8,7 +8,7 @@ export type EditTodoInput = { title?: string; description?: string };
 export class EditTodoRepository extends Context.Tag("EditTodoRepository")<
   EditTodoRepository,
   {
-    readonly findById: (id: string) => Effect.Effect<Todo, NoTodoFound | InfraError>;
+    readonly findById: (id: string) => Effect.Effect<Todo, NoTodoFound | InfraError | DataCorruptionError>;
     readonly update: (id: string, patch: EditTodoInput) => Effect.Effect<void, InfraError>;
   }
 >() {}

@@ -26,6 +26,29 @@ export class TodoAlreadyCompleted extends Data.TaggedError(
   "TodoAlreadyCompleted",
 )<{}> {}
 
+export class DataCorruptionError extends Data.TaggedError("DataCorruptionError")<{
+  cause: ParseResult.ParseError;
+}> {}
+
+export const TodoRowSchema = Schema.Struct({
+  id: Schema.String,
+  title: Schema.NonEmptyTrimmedString,
+  description: Schema.String,
+  dateCreated: Schema.String,
+  completedAt: Schema.NullOr(Schema.String),
+});
+export type TodoRow = Schema.Schema.Type<typeof TodoRowSchema>;
+
+export function todoFromRow(row: TodoRow): Todo {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    dateCreated: new Date(row.dateCreated),
+    completedAt: row.completedAt ? new Date(row.completedAt) : null,
+  };
+}
+
 export class IdGenerator extends Context.Tag("IdGenerator")<
   IdGenerator,
   { readonly generate: () => string }

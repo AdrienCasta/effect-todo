@@ -1,14 +1,6 @@
-import { Effect, Layer } from "effect";
-import { type Todo, DB, NoTodoFound } from "../shared";
+import { Effect, Layer, Schema } from "effect";
+import { DB, DataCorruptionError, NoTodoFound, TodoRowSchema, todoFromRow } from "../shared";
 import { type EditTodoInput, EditTodoRepository } from "./editTodo";
-
-type TodoRow = {
-  id: string;
-  title: string;
-  description: string;
-  dateCreated: string;
-  completedAt: string | null;
-};
 
 export const SqliteEditTodoRepositoryLayer: Layer.Layer<EditTodoRepository, never, DB> =
   Layer.effect(
@@ -17,19 +9,15 @@ export const SqliteEditTodoRepositoryLayer: Layer.Layer<EditTodoRepository, neve
       const db = yield* DB;
       return EditTodoRepository.of({
         findById: (id: string) =>
-          db.query<TodoRow>("SELECT * FROM todos WHERE id = ?", [id]).pipe(
-            Effect.flatMap(([row]) =>
-              row
-                ? Effect.succeed<Todo>({
-                    id: row.id,
-                    title: row.title,
-                    description: row.description,
-                    dateCreated: new Date(row.dateCreated),
-                    completedAt: row.completedAt ? new Date(row.completedAt) : null,
-                  })
-                : Effect.fail(new NoTodoFound()),
-            ),
-          ),
+          Effect.gen(function* () {
+            const rows = yield* db.query<Record<string, unknown>>("SELECT * FROM todos WHERE id = ?", [id]);
+            const row = rows[0];
+            if (!row) return yield* Effect.fail(new NoTodoFound());
+            return yield* Schema.decodeUnknown(TodoRowSchema)(row).pipe(
+              Effect.map(todoFromRow),
+              Effect.mapError((cause) => new DataCorruptionError({ cause })),
+            );
+          }),
         update: (id: string, patch: EditTodoInput) => {
           const sets: string[] = [];
           const params: unknown[] = [];

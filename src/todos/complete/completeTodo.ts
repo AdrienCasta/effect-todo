@@ -1,11 +1,11 @@
 import { Context, Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound, TodoAlreadyCompleted } from "../shared";
+import { type Todo, DataCorruptionError, InfraError, NoTodoFound, TodoAlreadyCompleted } from "../shared";
 import { AppClock } from "../clock";
 
 export class CompleteTodoRepository extends Context.Tag("CompleteTodoRepository")<
   CompleteTodoRepository,
   {
-    readonly findById: (id: string) => Effect.Effect<Todo, NoTodoFound | InfraError>;
+    readonly findById: (id: string) => Effect.Effect<Todo, NoTodoFound | InfraError | DataCorruptionError>;
     readonly complete: (id: string, completedAt: Date) => Effect.Effect<void, InfraError>;
   }
 >() {}

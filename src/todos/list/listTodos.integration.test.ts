@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import { CryptoIdGeneratorLayer } from "../shared";
+import { CryptoIdGeneratorLayer, DataCorruptionError, DB } from "../shared";
 import { AppClockLive } from "../clock";
 import { createTodo } from "../create/createTodo";
 import { SqliteCreateTodoRepositoryLayer } from "../create/sqlite";
@@ -47,4 +47,20 @@ test("as a user, I see an empty list when no todos have been saved", async () =>
     listTodos().pipe(Effect.provide(layer)),
   );
   expect(todos).toHaveLength(0);
+});
+
+test("as a user, I see a data corruption error when the database contains a todo with an invalid title", async () => {
+  const layer = makeLayer();
+
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const db = yield* DB;
+      yield* db.run(
+        "INSERT INTO todos (id, title, description, dateCreated, completedAt) VALUES (?, ?, ?, ?, NULL)",
+        ["corrupt-id", "   ", "some description", new Date().toISOString()],
+      );
+      const error = yield* Effect.flip(listTodos());
+      expect(error).toBeInstanceOf(DataCorruptionError);
+    }).pipe(Effect.provide(layer)),
+  );
 });

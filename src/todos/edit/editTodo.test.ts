@@ -1,43 +1,37 @@
 import { expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
 import { type Todo, NoTodoFound, TodoAlreadyCompleted } from "../shared";
-import { EditTodoRepository, editTodo, NoFieldsProvided } from "./editTodo";
+import { type EditTodoInput, EditTodoRepository, editTodo, NoFieldsProvided } from "./editTodo";
 
 test("as a user, I want to edit a todo's title so that I can correct mistakes", async () => {
-  const { repo, todo } = withActiveTodo();
+  const { repo, capturedPatch } = withActiveTodo();
 
   await Effect.runPromise(
-    editTodo(todo.id, { title: "Updated title" }).pipe(
-      Effect.provide(repo),
-    ),
+    editTodo("1", { title: "Updated title" }).pipe(Effect.provide(repo)),
   );
 
-  expect(todo.title).toBe("Updated title");
+  expect(capturedPatch.title).toBe("Updated title");
 });
 
 test("as a user, I want to edit a todo's description so that I can add more detail", async () => {
-  const { repo, todo } = withActiveTodo();
+  const { repo, capturedPatch } = withActiveTodo();
 
   await Effect.runPromise(
-    editTodo(todo.id, { description: "New description" }).pipe(
-      Effect.provide(repo),
-    ),
+    editTodo("1", { description: "New description" }).pipe(Effect.provide(repo)),
   );
 
-  expect(todo.description).toBe("New description");
+  expect(capturedPatch.description).toBe("New description");
 });
 
 test("as a user, I want to edit both title and description at once", async () => {
-  const { repo, todo } = withActiveTodo();
+  const { repo, capturedPatch } = withActiveTodo();
 
   await Effect.runPromise(
-    editTodo(todo.id, { title: "New title", description: "New description" }).pipe(
-      Effect.provide(repo),
-    ),
+    editTodo("1", { title: "New title", description: "New description" }).pipe(Effect.provide(repo)),
   );
 
-  expect(todo.title).toBe("New title");
-  expect(todo.description).toBe("New description");
+  expect(capturedPatch.title).toBe("New title");
+  expect(capturedPatch.description).toBe("New description");
 });
 
 test("as a user, I see an error when I try to edit a todo without providing any fields", async () => {
@@ -90,20 +84,20 @@ test("as a user, I see an error when I try to edit a todo that does not exist", 
 });
 
 function withActiveTodo() {
-  const todo: Todo = {
+  const activeTodo: Todo = {
     id: "1",
     title: "Original title",
     description: "",
     dateCreated: new Date(0),
     completedAt: null,
   };
+  const capturedPatch: EditTodoInput = {};
   const repo = Layer.succeed(EditTodoRepository, {
-    findById: (_id) => Effect.succeed(todo),
+    findById: (_id) => Effect.succeed(activeTodo),
     update: (_id, patch) => {
-      if (patch.title !== undefined) todo.title = patch.title;
-      if (patch.description !== undefined) todo.description = patch.description;
+      Object.assign(capturedPatch, patch);
       return Effect.void;
     },
   });
-  return { repo, todo };
+  return { repo, capturedPatch };
 }
