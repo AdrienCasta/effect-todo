@@ -1,4 +1,4 @@
-import { Context, Data, Layer, ParseResult, Schema } from "effect";
+import { Context, Data, Effect, Layer, ParseResult, Schema } from "effect";
 
 export const NewTodoSchema = Schema.Struct({
   title: Schema.NonEmptyTrimmedString,
@@ -22,7 +22,9 @@ export class InfraError extends Data.TaggedError("InfraError")<{}> {}
 
 export class NoTodoFound extends Data.TaggedError("NoTodoFound")<{}> {}
 
-export class TodoAlreadyCompleted extends Data.TaggedError("TodoAlreadyCompleted")<{}> {}
+export class TodoAlreadyCompleted extends Data.TaggedError(
+  "TodoAlreadyCompleted",
+)<{}> {}
 
 export class IdGenerator extends Context.Tag("IdGenerator")<
   IdGenerator,
@@ -35,3 +37,11 @@ export const CryptoIdGeneratorLayer = Layer.succeed(
     generate: () => crypto.randomUUID(),
   }),
 );
+
+export class DB extends Context.Tag("DB")<
+  DB,
+  {
+    readonly query: <T>(sql: string, params?: unknown[]) => Effect.Effect<T[], InfraError>;
+    readonly run: (sql: string, params?: unknown[]) => Effect.Effect<{ changes: number }, InfraError>;
+  }
+>() {}

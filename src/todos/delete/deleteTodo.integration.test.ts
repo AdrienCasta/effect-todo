@@ -1,63 +1,40 @@
 import { expect, test } from "bun:test";
-import { Database } from "bun:sqlite";
-import { Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound } from "../shared";
-import { DeleteTodoRepository, deleteTodo } from "./deleteTodo";
+import { Effect, Layer } from "effect";
+import { DB, NoTodoFound } from "../shared";
+import { deleteTodo } from "./deleteTodo";
+import { SqliteDeleteTodoRepositoryLayer } from "./sqlite";
+import { SqliteDBLayer } from "../sqlite";
 
-class SqliteDeleteTodoRepository {
-  db: Database;
-
-  constructor() {
-    this.db = new Database(":memory:");
-    this.db.run(`CREATE TABLE todos (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      description TEXT NOT NULL,
-      dateCreated TEXT NOT NULL,
-      completedAt TEXT
-    )`);
-  }
-
-  seed(todo: Omit<Todo, "completedAt">) {
-    this.db.run(
-      "INSERT INTO todos (id, title, description, dateCreated, completedAt) VALUES (?, ?, ?, ?, ?)",
-      [todo.id, todo.title, todo.description, todo.dateCreated.toISOString(), null],
-    );
-  }
-
-  exists(id: string): boolean {
-    return !!this.db.query("SELECT 1 FROM todos WHERE id = ?").get(id);
-  }
-
-  deleteById(id: string): Effect.Effect<void, NoTodoFound | InfraError> {
-    return Effect.try({
-      try: () => {
-        const result = this.db.run("DELETE FROM todos WHERE id = ?", [id]);
-        if (result.changes === 0) throw new NoTodoFound();
-      },
-      catch: (e) => (e instanceof NoTodoFound ? e : new InfraError()),
-    });
-  }
+function makeLayer() {
+  const dbLayer = SqliteDBLayer(":memory:");
+  return Layer.merge(
+    SqliteDeleteTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+    dbLayer,
+  );
 }
 
 test("as a user, my todo is removed from the database after I delete it", async () => {
-  const repo = new SqliteDeleteTodoRepository();
-  repo.seed({ id: "1", title: "Buy groceries", description: "", dateCreated: new Date() });
+  const layer = makeLayer();
 
   await Effect.runPromise(
-    deleteTodo("1").pipe(Effect.provideService(DeleteTodoRepository, repo)),
+    Effect.gen(function* () {
+      const db = yield* DB;
+      yield* db.run(
+        "INSERT INTO todos (id, title, description, dateCreated, completedAt) VALUES (?, ?, ?, ?, ?)",
+        ["1", "Buy groceries", "", new Date().toISOString(), null],
+      );
+      yield* deleteTodo("1");
+      const rows = yield* db.query("SELECT id FROM todos WHERE id = ?", ["1"]);
+      expect(rows).toHaveLength(0);
+    }).pipe(Effect.provide(layer)),
   );
-
-  expect(repo.exists("1")).toBe(false);
 });
 
 test("as a user, I see an error when the todo I try to delete does not exist in the database", async () => {
-  const repo = new SqliteDeleteTodoRepository();
+  const layer = makeLayer();
 
   const error = await Effect.runPromise(
-    Effect.flip(
-      deleteTodo("nonexistent").pipe(Effect.provideService(DeleteTodoRepository, repo)),
-    ),
+    Effect.flip(deleteTodo("nonexistent").pipe(Effect.provide(layer))),
   );
 
   expect(error).toBeInstanceOf(NoTodoFound);
