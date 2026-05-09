@@ -14,12 +14,61 @@ import { completeTodo } from "./src/todos/complete/completeTodo";
 import { SqliteCompleteTodoRepositoryLayer } from "./src/todos/complete/sqlite";
 import { deleteTodo } from "./src/todos/delete/deleteTodo";
 import { SqliteDeleteTodoRepositoryLayer } from "./src/todos/delete/sqlite";
+import { editTodo } from "./src/todos/edit/editTodo";
+import { SqliteEditTodoRepositoryLayer } from "./src/todos/edit/sqlite";
 import { SqliteDBLayer } from "./src/todos/sqlite";
 
 const dbPath = process.env.TODO_DB_PATH ?? "todos.db";
 const dbLayer = SqliteDBLayer(dbPath);
 
-if (Bun.argv[2] === "delete") {
+if (Bun.argv[2] === "edit") {
+  const id = Bun.argv[3];
+  if (!id) {
+    console.error("Error: id is required");
+    process.exit(1);
+  }
+
+  const { values } = parseArgs({
+    args: Bun.argv.slice(4),
+    options: {
+      title: { type: "string" },
+      description: { type: "string" },
+    },
+  });
+
+  const program = editTodo(id, { title: values.title, description: values.description }).pipe(
+    Effect.catchTag("NoFieldsProvided", () =>
+      Effect.sync(() => {
+        console.error("Error: at least one of --title or --description is required");
+        process.exit(1);
+      }),
+    ),
+    Effect.catchTag("NoTodoFound", () =>
+      Effect.sync(() => {
+        console.error("Error: todo not found");
+        process.exit(1);
+      }),
+    ),
+    Effect.catchTag("TodoAlreadyCompleted", () =>
+      Effect.sync(() => {
+        console.error("Error: todo already completed");
+        process.exit(1);
+      }),
+    ),
+    Effect.provide(
+      SqliteEditTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+    ),
+  );
+
+  Effect.runPromise(program)
+    .then(() => {
+      console.log(`Todo updated: ${id}`);
+    })
+    .catch(() => {
+      console.error("Error: failed to update todo");
+      process.exit(1);
+    });
+} else if (Bun.argv[2] === "delete") {
   const id = Bun.argv[3];
   if (!id) {
     console.error("Error: id is required");
