@@ -1,8 +1,10 @@
 import { Layer } from "effect";
-import { HttpServer } from "@effect/platform";
+import { HttpRouter, HttpServer } from "@effect/platform";
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { createTodoRouter } from "./src/todos/create/http";
 import { SqliteCreateTodoRepositoryLayer } from "./src/todos/create/sqlite";
+import { deleteTodoRouter } from "./src/todos/delete/http";
+import { SqliteDeleteTodoRepositoryLayer } from "./src/todos/delete/sqlite";
 import { CryptoIdGeneratorLayer } from "./src/todos/shared";
 import { AppClockLive } from "./src/todos/clock";
 import { SqliteDBLayer } from "./src/todos/sqlite";
@@ -13,12 +15,18 @@ const dbLayer = SqliteDBLayer(dbPath);
 
 const appLayer = Layer.mergeAll(
   SqliteCreateTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+  SqliteDeleteTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
   CryptoIdGeneratorLayer,
   AppClockLive,
 );
 
+const router = HttpRouter.empty.pipe(
+  HttpRouter.concat(createTodoRouter),
+  HttpRouter.concat(deleteTodoRouter),
+);
+
 BunRuntime.runMain(
-  HttpServer.serve(createTodoRouter).pipe(
+  HttpServer.serve(router).pipe(
     Layer.provide(BunHttpServer.layer({ port })),
     Layer.provide(appLayer),
     Layer.launch,
