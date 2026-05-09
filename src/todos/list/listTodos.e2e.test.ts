@@ -15,7 +15,7 @@ afterEach(() => {
 
 function runCli(args: string[]) {
   return Bun.spawnSync(["bun", "run", "index.ts", ...args], {
-    cwd: join(import.meta.dir, "../.."),
+    cwd: join(import.meta.dir, "../../.."),
     env: { ...process.env, TODO_DB_PATH: dbPath },
   });
 }

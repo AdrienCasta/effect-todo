@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound } from "./createTodo";
-import { AppClockLive } from "./clock";
+import { type Todo, InfraError, NoTodoFound } from "../shared";
+import { AppClockLive } from "../clock";
 import { CompleteTodoRepository, completeTodo } from "./completeTodo";
 
 class SqliteCompleteTodoRepository {

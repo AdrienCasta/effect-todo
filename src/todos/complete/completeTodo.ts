@@ -1,6 +1,6 @@
 import { Context, Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound, TodoAlreadyCompleted } from "./createTodo";
-import { AppClock } from "./clock";
+import { type Todo, InfraError, NoTodoFound, TodoAlreadyCompleted } from "../shared";
+import { AppClock } from "../clock";
 
 export class CompleteTodoRepository extends Context.Tag("CompleteTodoRepository")<
   CompleteTodoRepository,

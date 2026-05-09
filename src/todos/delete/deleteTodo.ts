@@ -1,5 +1,5 @@
 import { Context, Effect } from "effect";
-import { InfraError, NoTodoFound } from "./createTodo";
+import { InfraError, NoTodoFound } from "../shared";
 
 export class DeleteTodoRepository extends Context.Tag("DeleteTodoRepository")<
   DeleteTodoRepository,

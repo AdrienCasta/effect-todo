@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import { NoTodoFound } from "./createTodo";
+import { NoTodoFound } from "../shared";
 import { DeleteTodoRepository, deleteTodo } from "./deleteTodo";
 
 test("as a user, I want to delete a todo, so that I can remove it permanently", async () => {

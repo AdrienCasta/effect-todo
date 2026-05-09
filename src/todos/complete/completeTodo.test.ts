@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import { type Todo, NoTodoFound, TodoAlreadyCompleted } from "./createTodo";
-import { AppClockLive } from "./clock";
+import { type Todo, NoTodoFound, TodoAlreadyCompleted } from "../shared";
+import { AppClockLive } from "../clock";
 import { CompleteTodoRepository, completeTodo } from "./completeTodo";
 
 test("as a user, I want to mark a todo as complete, so that I can track my progress", async () => {

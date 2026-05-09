@@ -1,5 +1,5 @@
 import { Context, Effect } from "effect";
-import { type Todo, InfraError } from "./createTodo";
+import { type Todo, InfraError } from "../shared";
 
 export class ListTodosRepository extends Context.Tag("ListTodosRepository")<
   ListTodosRepository,

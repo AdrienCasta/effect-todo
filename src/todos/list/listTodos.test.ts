@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Effect } from "effect";
-import { type Todo, InfraError } from "./createTodo";
+import { type Todo, InfraError } from "../shared";
 import { ListTodosRepository, listTodos } from "./listTodos";
 
 test("as a user, I want to see all my todos, so I can decide what to do next", async () => {

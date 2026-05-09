@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound } from "./createTodo";
+import { type Todo, InfraError, NoTodoFound } from "../shared";
 import { DeleteTodoRepository, deleteTodo } from "./deleteTodo";
 
 class SqliteDeleteTodoRepository {

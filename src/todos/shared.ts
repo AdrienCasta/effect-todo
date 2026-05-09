@@ -1,5 +1,4 @@
-import { Context, Data, Effect, Layer, ParseResult, Schema } from "effect";
-import { AppClock } from "./clock";
+import { Context, Data, Layer, ParseResult, Schema } from "effect";
 
 export const NewTodoSchema = Schema.Struct({
   title: Schema.NonEmptyTrimmedString,
@@ -36,29 +35,3 @@ export const CryptoIdGeneratorLayer = Layer.succeed(
     generate: () => crypto.randomUUID(),
   }),
 );
-
-export class CreateTodoRepository extends Context.Tag("CreateTodoRepository")<
-  CreateTodoRepository,
-  {
-    readonly create: (todo: CreatedTodo) => Effect.Effect<void, InfraError>;
-  }
->() {}
-
-export function createTodo(rawInput: unknown) {
-  return Effect.gen(function* () {
-    const { generate } = yield* IdGenerator;
-    const { now } = yield* AppClock;
-    const todoRepository = yield* CreateTodoRepository;
-
-    const id = generate();
-    const dateCreated = yield* now();
-
-    return yield* Schema.decodeUnknown(NewTodoSchema)(rawInput).pipe(
-      Effect.mapError((cause) => new TodoParseError({ cause })),
-      Effect.flatMap((newTodo) =>
-        todoRepository.create({ ...newTodo, id, dateCreated, completedAt: null }),
-      ),
-      Effect.map(() => ({ id })),
-    );
-  });
-}

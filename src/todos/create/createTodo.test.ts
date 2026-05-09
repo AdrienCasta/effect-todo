@@ -1,15 +1,8 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import {
-  type Todo,
-  type CreatedTodo,
-  InfraError,
-  TodoParseError,
-  CryptoIdGeneratorLayer,
-  CreateTodoRepository,
-  createTodo,
-} from "./createTodo";
-import { AppClockLive } from "./clock";
+import { type Todo, type CreatedTodo, InfraError, TodoParseError, CryptoIdGeneratorLayer } from "../shared";
+import { AppClockLive } from "../clock";
+import { CreateTodoRepository, createTodo } from "./createTodo";
 
 const runtimeLayer = Layer.merge(CryptoIdGeneratorLayer, AppClockLive);
 

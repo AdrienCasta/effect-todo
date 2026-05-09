@@ -10,13 +10,12 @@ import {
   TodoAlreadyCompleted,
   TodoParseError,
   CryptoIdGeneratorLayer,
-  CreateTodoRepository,
-  createTodo,
-} from "./src/todos/createTodo";
-import { ListTodosRepository, listTodos } from "./src/todos/listTodos";
+} from "./src/todos/shared";
+import { CreateTodoRepository, createTodo } from "./src/todos/create/createTodo";
+import { ListTodosRepository, listTodos } from "./src/todos/list/listTodos";
 import { AppClockLive } from "./src/todos/clock";
-import { CompleteTodoRepository, completeTodo } from "./src/todos/completeTodo";
-import { DeleteTodoRepository, deleteTodo } from "./src/todos/deleteTodo";
+import { CompleteTodoRepository, completeTodo } from "./src/todos/complete/completeTodo";
+import { DeleteTodoRepository, deleteTodo } from "./src/todos/delete/deleteTodo";
 
 const dbPath = process.env.TODO_DB_PATH ?? "todos.db";
 

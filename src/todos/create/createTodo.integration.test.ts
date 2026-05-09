@@ -1,14 +1,9 @@
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
 import { Effect, Layer } from "effect";
-import {
-  type CreatedTodo,
-  InfraError,
-  CryptoIdGeneratorLayer,
-  CreateTodoRepository,
-  createTodo,
-} from "./createTodo";
-import { AppClockLive } from "./clock";
+import { type CreatedTodo, InfraError, CryptoIdGeneratorLayer } from "../shared";
+import { AppClockLive } from "../clock";
+import { CreateTodoRepository, createTodo } from "./createTodo";
 
 const runtimeLayer = Layer.merge(CryptoIdGeneratorLayer, AppClockLive);
 
