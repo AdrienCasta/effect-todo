@@ -5,8 +5,8 @@ import { ListTodosRepository, listTodos } from "./listTodos";
 
 test("as a user, I want to see all my todos, so I can decide what to do next", async () => {
   const todos: Todo[] = [
-    { id: "1", title: "Buy groceries", description: "Milk and eggs", dateCreated: new Date() },
-    { id: "2", title: "Call dentist", description: "", dateCreated: new Date() },
+    { id: "1", title: "Buy groceries", description: "Milk and eggs", dateCreated: new Date(), completedAt: null },
+    { id: "2", title: "Call dentist", description: "", dateCreated: new Date(), completedAt: null },
   ];
 
   const result = await Effect.runPromise(

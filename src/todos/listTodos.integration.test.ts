@@ -13,15 +13,16 @@ class SqliteListTodosRepository {
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
       description TEXT NOT NULL,
-      dateCreated TEXT NOT NULL
+      dateCreated TEXT NOT NULL,
+      completedAt TEXT
     )`);
   }
 
   seed(todos: Pick<Todo, "title" | "description">[]) {
     for (const todo of todos) {
       this.db.run(
-        "INSERT INTO todos (id, title, description, dateCreated) VALUES (?, ?, ?, ?)",
-        [crypto.randomUUID(), todo.title, todo.description, new Date().toISOString()],
+        "INSERT INTO todos (id, title, description, dateCreated, completedAt) VALUES (?, ?, ?, ?, ?)",
+        [crypto.randomUUID(), todo.title, todo.description, new Date().toISOString(), null],
       );
     }
   }
@@ -30,7 +31,7 @@ class SqliteListTodosRepository {
     return Effect.try({
       try: () => {
         const rows = this.db
-          .query<{ id: string; title: string; description: string; dateCreated: string }, []>(
+          .query<{ id: string; title: string; description: string; dateCreated: string; completedAt: string | null }, []>(
             "SELECT * FROM todos",
           )
           .all();
@@ -39,6 +40,7 @@ class SqliteListTodosRepository {
           title: row.title,
           description: row.description,
           dateCreated: new Date(row.dateCreated),
+          completedAt: row.completedAt ? new Date(row.completedAt) : null,
         }));
       },
       catch: () => new InfraError(),

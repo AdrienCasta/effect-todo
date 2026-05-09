@@ -1,42 +1,31 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
 import {
-  type NewTodo,
   type Todo,
+  type CreatedTodo,
   InfraError,
   TodoParseError,
+  CryptoIdGeneratorLayer,
   CreateTodoRepository,
   createTodo,
 } from "./createTodo";
+import { AppClockLive } from "./clock";
 
-class InMemoryCreateTodoRepository {
-  todos: Todo[] = [];
-  constructor(private generate: () => string = () => crypto.randomUUID()) {}
+const runtimeLayer = Layer.merge(CryptoIdGeneratorLayer, AppClockLive);
 
-  create(newTodo: NewTodo): Effect.Effect<{ id: string }, InfraError, never> {
-    return Effect.sync(() => {
-      const id = this.generate();
-      this.todos.push({ ...newTodo, id, dateCreated: new Date() });
-      return { id };
-    });
-  }
-}
-
-class InMemoryFailedCreateTodoRepository {
-  create(_newTodo: NewTodo): Effect.Effect<{ id: string }, InfraError, never> {
-    return Effect.fail(new InfraError());
-  }
-}
+const failLayer = Layer.succeed(CreateTodoRepository, {
+  create: () => Effect.fail(new InfraError()),
+});
 
 test("as user, I want to create a new todo, to track all my todos", async () => {
-  const repository = new InMemoryCreateTodoRepository();
+  const { createTodoRepository, todos } = setUpCreateTodoRepository();
   await Effect.runPromise(
     createTodo({
       title: "Buy groceries",
       description: "Milk, Bread, Eggs, and Butter",
-    }).pipe(Effect.provide(Layer.succeed(CreateTodoRepository, repository))),
+    }).pipe(Effect.provide(Layer.merge(createTodoRepository, runtimeLayer))),
   );
-  expect(repository.todos).toHaveLength(1);
+  expect(todos).toHaveLength(1);
 });
 
 test("as user, I see an error message when creating a new todo fails", async () => {
@@ -45,30 +34,23 @@ test("as user, I see an error message when creating a new todo fails", async () 
       createTodo({
         title: "Buy groceries",
         description: "Milk, Bread, Eggs, and Butter",
-      }).pipe(
-        Effect.provide(
-          Layer.succeed(
-            CreateTodoRepository,
-            new InMemoryFailedCreateTodoRepository(),
-          ),
-        ),
-      ),
+      }).pipe(Effect.provide(Layer.merge(failLayer, runtimeLayer))),
     ),
   );
   expect(error).toBeInstanceOf(InfraError);
 });
 
 describe("as user, I see an error when I submit invalid data to create a todo", () => {
-  let repository: InMemoryCreateTodoRepository;
+  let createTodoRepository: Layer.Layer<CreateTodoRepository>;
   beforeEach(() => {
-    repository = new InMemoryCreateTodoRepository();
+    ({ createTodoRepository } = setUpCreateTodoRepository());
   });
 
   test("without a title", async () => {
     const error = await Effect.runPromise(
       Effect.flip(
         createTodo({ title: "", description: "some description" }).pipe(
-          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
+          Effect.provide(Layer.merge(createTodoRepository, runtimeLayer)),
         ),
       ),
     );
@@ -79,7 +61,7 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
     const error = await Effect.runPromise(
       Effect.flip(
         createTodo({ title: "   ", description: "some description" }).pipe(
-          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
+          Effect.provide(Layer.merge(createTodoRepository, runtimeLayer)),
         ),
       ),
     );
@@ -90,7 +72,7 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
     const error = await Effect.runPromise(
       Effect.flip(
         createTodo({ title: "Buy groceries" }).pipe(
-          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
+          Effect.provide(Layer.merge(createTodoRepository, runtimeLayer)),
         ),
       ),
     );
@@ -101,7 +83,7 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
     const error = await Effect.runPromise(
       Effect.flip(
         createTodo({ title: 123, description: "some description" }).pipe(
-          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
+          Effect.provide(Layer.merge(createTodoRepository, runtimeLayer)),
         ),
       ),
     );
@@ -110,12 +92,19 @@ describe("as user, I see an error when I submit invalid data to create a todo", 
 
   test("with no data at all", async () => {
     const error = await Effect.runPromise(
-      Effect.flip(
-        createTodo(null).pipe(
-          Effect.provide(Layer.succeed(CreateTodoRepository, repository)),
-        ),
-      ),
+      Effect.flip(createTodo(null).pipe(Effect.provide(Layer.merge(createTodoRepository, runtimeLayer)))),
     );
     expect(error).toBeInstanceOf(TodoParseError);
   });
 });
+
+function setUpCreateTodoRepository() {
+  const todos: Todo[] = [];
+  const createTodoRepository = Layer.succeed(CreateTodoRepository, {
+    create: (todo: CreatedTodo) =>
+      Effect.sync(() => {
+        todos.push(todo);
+      }),
+  });
+  return { createTodoRepository, todos };
+}
