@@ -7,6 +7,8 @@ import { deleteTodoRouter } from "./src/todos/delete/http";
 import { SqliteDeleteTodoRepositoryLayer } from "./src/todos/delete/sqlite";
 import { editTodoRouter } from "./src/todos/edit/http";
 import { SqliteEditTodoRepositoryLayer } from "./src/todos/edit/sqlite";
+import { listTodosRouter } from "./src/todos/list/http";
+import { SqliteListTodosRepositoryLayer } from "./src/todos/list/sqlite";
 import { CryptoIdGeneratorLayer } from "./src/todos/shared";
 import { AppClockLive } from "./src/todos/clock";
 import { SqliteDBLayer } from "./src/todos/sqlite";
@@ -19,6 +21,7 @@ const appLayer = Layer.mergeAll(
   SqliteCreateTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
   SqliteDeleteTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
   SqliteEditTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+  SqliteListTodosRepositoryLayer.pipe(Layer.provide(dbLayer)),
   CryptoIdGeneratorLayer,
   AppClockLive,
 );
@@ -27,6 +30,7 @@ const router = HttpRouter.empty.pipe(
   HttpRouter.concat(createTodoRouter),
   HttpRouter.concat(deleteTodoRouter),
   HttpRouter.concat(editTodoRouter),
+  HttpRouter.concat(listTodosRouter),
 );
 
 BunRuntime.runMain(
