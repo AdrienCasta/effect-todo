@@ -3,6 +3,8 @@ import { HttpRouter, HttpServer } from "@effect/platform";
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { createTodoRouter } from "./src/todos/create/http";
 import { SqliteCreateTodoRepositoryLayer } from "./src/todos/create/sqlite";
+import { completeTodoRouter } from "./src/todos/complete/http";
+import { SqliteCompleteTodoRepositoryLayer } from "./src/todos/complete/sqlite";
 import { deleteTodoRouter } from "./src/todos/delete/http";
 import { SqliteDeleteTodoRepositoryLayer } from "./src/todos/delete/sqlite";
 import { editTodoRouter } from "./src/todos/edit/http";
@@ -19,6 +21,7 @@ const dbLayer = SqliteDBLayer(dbPath);
 
 const appLayer = Layer.mergeAll(
   SqliteCreateTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+  SqliteCompleteTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
   SqliteDeleteTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
   SqliteEditTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
   SqliteListTodosRepositoryLayer.pipe(Layer.provide(dbLayer)),
@@ -28,6 +31,7 @@ const appLayer = Layer.mergeAll(
 
 const router = HttpRouter.empty.pipe(
   HttpRouter.concat(createTodoRouter),
+  HttpRouter.concat(completeTodoRouter),
   HttpRouter.concat(deleteTodoRouter),
   HttpRouter.concat(editTodoRouter),
   HttpRouter.concat(listTodosRouter),
