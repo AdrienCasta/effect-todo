@@ -7,6 +7,7 @@ import {
   type CreatedTodo,
   InfraError,
   NoTodoFound,
+  TodoAlreadyCompleted,
   TodoParseError,
   CryptoIdGeneratorLayer,
   CreateTodoRepository,
@@ -138,6 +139,12 @@ if (Bun.argv[2] === "complete") {
     Effect.catchTag("NoTodoFound", () =>
       Effect.sync(() => {
         console.error("Error: todo not found");
+        process.exit(1);
+      }),
+    ),
+    Effect.catchTag("TodoAlreadyCompleted", () =>
+      Effect.sync(() => {
+        console.error("Error: todo already completed");
         process.exit(1);
       }),
     ),

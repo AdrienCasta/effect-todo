@@ -23,6 +23,8 @@ export class InfraError extends Data.TaggedError("InfraError")<{}> {}
 
 export class NoTodoFound extends Data.TaggedError("NoTodoFound")<{}> {}
 
+export class TodoAlreadyCompleted extends Data.TaggedError("TodoAlreadyCompleted")<{}> {}
+
 export class IdGenerator extends Context.Tag("IdGenerator")<
   IdGenerator,
   { readonly generate: () => string }

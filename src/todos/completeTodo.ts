@@ -1,5 +1,5 @@
 import { Context, Effect } from "effect";
-import { type Todo, InfraError, NoTodoFound } from "./createTodo";
+import { type Todo, InfraError, NoTodoFound, TodoAlreadyCompleted } from "./createTodo";
 import { AppClock } from "./clock";
 
 export class CompleteTodoRepository extends Context.Tag("CompleteTodoRepository")<
@@ -13,7 +13,8 @@ export class CompleteTodoRepository extends Context.Tag("CompleteTodoRepository"
 export function completeTodo(id: string) {
   return Effect.gen(function* () {
     const repo = yield* CompleteTodoRepository;
-    yield* repo.findById(id);
+    const todo = yield* repo.findById(id);
+    if (todo.completedAt !== null) return yield* new TodoAlreadyCompleted();
     const clock = yield* AppClock;
     const now = yield* clock.now();
     yield* repo.complete(id, now);
