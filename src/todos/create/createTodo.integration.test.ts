@@ -1,45 +1,90 @@
 import { expect, test } from "bun:test";
 import { Effect, Layer } from "effect";
-import { DB, InfraError, CryptoIdGeneratorLayer } from "../shared";
-import { AppClockLive } from "../clock";
-import { CreateTodoRepository, createTodo } from "./createTodo";
+import { HttpClient, HttpClientRequest, HttpServer } from "@effect/platform";
+import { BunHttpServer } from "@effect/platform-bun";
+import { createTodoRouter } from "./http";
 import { SqliteCreateTodoRepositoryLayer } from "./sqlite";
+import { FakeIdGeneratorLayer } from "../shared";
+import { AppClockLive } from "../clock";
 import { SqliteDBLayer } from "../sqlite";
 
-const runtimeLayer = Layer.merge(CryptoIdGeneratorLayer, AppClockLive);
+const fakeUuid = "12345678-1234-5678-1234-567812345678";
 
-function makeLayer() {
-  const dbLayer = SqliteDBLayer(":memory:");
-  return Layer.merge(
-    SqliteCreateTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
-    dbLayer,
-  );
-}
-
-test("as user, my todo is saved after I create it", async () => {
-  const layer = makeLayer();
+test("as a user, I see the new todo's id after I create it", async () => {
+  const layer = setupLayer();
 
   await Effect.runPromise(
     Effect.gen(function* () {
-      yield* createTodo({ title: "Buy groceries", description: "Milk, Bread, Eggs" });
-      const db = yield* DB;
-      const rows = yield* db.query("SELECT * FROM todos");
-      expect(rows).toHaveLength(1);
-    }).pipe(Effect.provide(Layer.merge(layer, runtimeLayer))),
+      const response = yield* postTodos({ title: "Buy milk", description: "" });
+      expect(response.status).toBe(201);
+      const body = yield* response.json;
+      expect(body).toMatchObject({ id: fakeUuid });
+    }).pipe(Effect.provide(layer)),
   );
 });
 
-test("as user, I see an error when the system fails to save my todo", async () => {
-  const failLayer = Layer.succeed(CreateTodoRepository, {
-    create: () => Effect.fail(new InfraError()),
-  });
+test("as a user, I see an error explaining what went wrong when I omit the title", async () => {
+  const layer = setupLayer();
 
-  const error = await Effect.runPromise(
-    Effect.flip(
-      createTodo({ title: "Buy groceries", description: "Milk" }).pipe(
-        Effect.provide(Layer.merge(failLayer, runtimeLayer)),
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const response = yield* postTodos({});
+      expect(response.status).toBe(400);
+      const body = yield* response.json as Effect.Effect<{ errors: string[] }>;
+      expect(body.errors).toEqual(
+        expect.arrayContaining([expect.stringContaining("title")]),
+      );
+    }).pipe(Effect.provide(layer)),
+  );
+});
+
+test("as a user, I see an error explaining what went wrong when I submit a blank title", async () => {
+  const layer = setupLayer();
+
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const response = yield* postTodos({ title: "   ", description: "" });
+      expect(response.status).toBe(400);
+      const body = yield* response.json as Effect.Effect<{ errors: string[] }>;
+      expect(body.errors.length).toBeGreaterThan(0);
+    }).pipe(Effect.provide(layer)),
+  );
+});
+
+test("as a user, I can create a todo without a description", async () => {
+  const layer = setupLayer();
+
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const response = yield* postTodos({ title: "Plain todo" });
+      expect(response.status).toBe(201);
+      const body = yield* response.json;
+      expect(body).toMatchObject({ id: fakeUuid });
+    }).pipe(Effect.provide(layer)),
+  );
+});
+
+function setupLayer(generate: () => string = () => fakeUuid) {
+  const dbLayer = SqliteDBLayer(":memory:");
+  const appLayer = Layer.mergeAll(
+    SqliteCreateTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+    FakeIdGeneratorLayer(generate),
+    AppClockLive,
+  );
+  return HttpServer.serve(createTodoRouter).pipe(
+    Layer.provide(BunHttpServer.layerTest),
+    Layer.provide(appLayer),
+    Layer.provideMerge(BunHttpServer.layerTest),
+  );
+}
+
+function postTodos(body: unknown) {
+  return Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    return yield* client.execute(
+      HttpClientRequest.post("/todos").pipe(
+        HttpClientRequest.bodyUnsafeJson(body),
       ),
-    ),
-  );
-  expect(error).toBeInstanceOf(InfraError);
-});
+    );
+  });
+}

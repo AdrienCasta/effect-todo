@@ -26,7 +26,9 @@ export class TodoAlreadyCompleted extends Data.TaggedError(
   "TodoAlreadyCompleted",
 )<{}> {}
 
-export class DataCorruptionError extends Data.TaggedError("DataCorruptionError")<{
+export class DataCorruptionError extends Data.TaggedError(
+  "DataCorruptionError",
+)<{
   cause: ParseResult.ParseError;
 }> {}
 
@@ -61,10 +63,22 @@ export const CryptoIdGeneratorLayer = Layer.succeed(
   }),
 );
 
+export const FakeIdGeneratorLayer = (generate: () => string) =>
+  Layer.succeed(
+    IdGenerator,
+    IdGenerator.of({ generate }),
+  );
+
 export class DB extends Context.Tag("DB")<
   DB,
   {
-    readonly query: <T>(sql: string, params?: unknown[]) => Effect.Effect<T[], InfraError>;
-    readonly run: (sql: string, params?: unknown[]) => Effect.Effect<{ changes: number }, InfraError>;
+    readonly query: <T>(
+      sql: string,
+      params?: unknown[],
+    ) => Effect.Effect<T[], InfraError>;
+    readonly run: (
+      sql: string,
+      params?: unknown[],
+    ) => Effect.Effect<{ changes: number }, InfraError>;
   }
 >() {}

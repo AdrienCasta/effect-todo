@@ -1,0 +1,26 @@
+import { Layer } from "effect";
+import { HttpServer } from "@effect/platform";
+import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
+import { createTodoRouter } from "./src/todos/create/http";
+import { SqliteCreateTodoRepositoryLayer } from "./src/todos/create/sqlite";
+import { CryptoIdGeneratorLayer } from "./src/todos/shared";
+import { AppClockLive } from "./src/todos/clock";
+import { SqliteDBLayer } from "./src/todos/sqlite";
+
+const port = Number(process.env.PORT ?? 3000);
+const dbPath = process.env.TODO_DB_PATH ?? "todos.db";
+const dbLayer = SqliteDBLayer(dbPath);
+
+const appLayer = Layer.mergeAll(
+  SqliteCreateTodoRepositoryLayer.pipe(Layer.provide(dbLayer)),
+  CryptoIdGeneratorLayer,
+  AppClockLive,
+);
+
+BunRuntime.runMain(
+  HttpServer.serve(createTodoRouter).pipe(
+    Layer.provide(BunHttpServer.layer({ port })),
+    Layer.provide(appLayer),
+    Layer.launch,
+  ),
+);
