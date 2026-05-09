@@ -16,6 +16,7 @@ import {
 import { ListTodosRepository, listTodos } from "./src/todos/listTodos";
 import { AppClockLive } from "./src/todos/clock";
 import { CompleteTodoRepository, completeTodo } from "./src/todos/completeTodo";
+import { DeleteTodoRepository, deleteTodo } from "./src/todos/deleteTodo";
 
 const dbPath = process.env.TODO_DB_PATH ?? "todos.db";
 
@@ -128,7 +129,57 @@ class SqliteCompleteTodoRepository {
   }
 }
 
-if (Bun.argv[2] === "complete") {
+class SqliteDeleteTodoRepository {
+  private db: Database;
+
+  constructor(path: string) {
+    this.db = new Database(path);
+    this.db.run(`CREATE TABLE IF NOT EXISTS todos (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      dateCreated TEXT NOT NULL,
+      completedAt TEXT
+    )`);
+  }
+
+  deleteById(id: string): Effect.Effect<void, NoTodoFound | InfraError> {
+    return Effect.try({
+      try: () => {
+        const result = this.db.run("DELETE FROM todos WHERE id = ?", [id]);
+        if (result.changes === 0) throw new NoTodoFound();
+      },
+      catch: (e) => (e instanceof NoTodoFound ? e : new InfraError()),
+    });
+  }
+}
+
+if (Bun.argv[2] === "delete") {
+  const id = Bun.argv[3];
+  if (!id) {
+    console.error("Error: id is required");
+    process.exit(1);
+  }
+
+  const program = deleteTodo(id).pipe(
+    Effect.catchTag("NoTodoFound", () =>
+      Effect.sync(() => {
+        console.error("Error: todo not found");
+        process.exit(1);
+      }),
+    ),
+    Effect.provide(Layer.succeed(DeleteTodoRepository, new SqliteDeleteTodoRepository(dbPath))),
+  );
+
+  Effect.runPromise(program)
+    .then(() => {
+      console.log(`Todo deleted: ${id}`);
+    })
+    .catch(() => {
+      console.error("Error: failed to delete todo");
+      process.exit(1);
+    });
+} else if (Bun.argv[2] === "complete") {
   const id = Bun.argv[3];
   if (!id) {
     console.error("Error: id is required");
