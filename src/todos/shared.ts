@@ -37,7 +37,7 @@ export const TodoRowSchema = Schema.Struct({
   title: Schema.NonEmptyTrimmedString,
   description: Schema.String,
   dateCreated: Schema.String,
-  completedAt: Schema.NullOr(Schema.String),
+  completedAt: Schema.NullishOr(Schema.String),
 });
 export type TodoRow = Schema.Schema.Type<typeof TodoRowSchema>;
 

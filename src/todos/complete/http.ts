@@ -12,12 +12,21 @@ const handler = HttpRouter.schemaPathParams(
         return HttpServerResponse.json({ error: "not found" }, { status: 404 });
       }
       if (e._tag === "TodoAlreadyCompleted") {
-        return HttpServerResponse.json({ error: "todo already completed" }, { status: 409 });
+        return HttpServerResponse.json(
+          { error: "todo already completed" },
+          { status: 409 },
+        );
       }
       if (e._tag === "ParseError") {
-        return HttpServerResponse.json({ error: "invalid id" }, { status: 400 });
+        return HttpServerResponse.json(
+          { error: "invalid id" },
+          { status: 400 },
+        );
       }
-      return HttpServerResponse.json({ error: "internal server error" }, { status: 500 });
+      return HttpServerResponse.json(
+        { error: "internal server error" },
+        { status: 500 },
+      );
     },
     onSuccess: () => HttpServerResponse.empty({ status: 204 }),
   }),

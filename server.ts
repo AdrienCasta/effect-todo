@@ -1,5 +1,5 @@
 import { Layer } from "effect";
-import { HttpRouter, HttpServer } from "@effect/platform";
+import { HttpMiddleware, HttpRouter, HttpServer } from "@effect/platform";
 import { BunHttpServer, BunRuntime } from "@effect/platform-bun";
 import { createTodoRouter } from "./src/todos/create/http";
 import { SqliteCreateTodoRepositoryLayer } from "./src/todos/create/sqlite";
@@ -38,7 +38,7 @@ const router = HttpRouter.empty.pipe(
 );
 
 BunRuntime.runMain(
-  HttpServer.serve(router).pipe(
+  HttpServer.serve(router.pipe(HttpMiddleware.cors())).pipe(
     Layer.provide(BunHttpServer.layer({ port })),
     Layer.provide(appLayer),
     Layer.launch,
