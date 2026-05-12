@@ -15,20 +15,22 @@ Full-stack todo app built as a learning project for the [Effect](https://effect.
 
 ```bash
 bun install
-bun run server.ts
+cp .env.example .env
+bun run server:dev
 ```
 
-Env vars: `PORT` (default 3000), `TODO_DB_PATH` (default `todos.db`)
+Env vars: `PORT` (default 3001), `TODO_DB_PATH` (default `todos.db`)
 
 **Frontend**
 
 ```bash
 cd frontend
 bun install
+cp .env.example .env.local
 bun run dev
 ```
 
-Env vars: `VITE_API_URL` (default `http://localhost:5173`)
+Env vars: `VITE_API_URL` (default `http://localhost:3001`)
 
 ````
 
